@@ -1,0 +1,40 @@
+name: Mac diagnose
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: Release, default: v1.0.0 }
+permissions: { contents: write }
+jobs:
+  play:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: plain, os: macos-15, args: "-brPilot PILOT" }
+          - { name: small, os: macos-15, args: "-brPilot PILOT -screen-fullscreen 0 -screen-width 640 -screen-height 400" }
+          - { name: direct, os: macos-15, args: "-brPilot PILOT -force-gfx-direct" }
+          - { name: menu, os: macos-15, args: "" }
+          - { name: mac14, os: macos-14, args: "-brPilot PILOT" }
+    env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}", REPO: "${{ github.repository }}" }
+    steps:
+      - name: Get the game
+        run: |
+          gh release download "$TAG" -R "$REPO" -p '*Mac*'; D=$(ls *.dmg.part1); D=${D%.part1}; cat "$D.part1" "$D.part2" > g.dmg; rm *.part?
+          hdiutil attach -nobrowse -readonly g.dmg | tail -1; cp -R /Volumes/Burzal/Burzal.app /Applications/; hdiutil detach /Volumes/Burzal; rm g.dmg
+      - name: Play
+        run: |
+          mkdir -p out/pilot out/screen; A="${{ matrix.args }}"; A="${A/PILOT/$PWD/out/pilot}"; S=$(date "+%Y-%m-%d %H:%M:%S"); T=$(date +%s)
+          /Applications/Burzal.app/Contents/MacOS/Burzal $A -logFile "$PWD/out/player.log" > out/stdout.txt 2>&1 & P=$!
+          last=""; same=0
+          while kill -0 $P 2>/dev/null; do t=$(( $(date +%s)-T )); [ $t -gt 330 ] && break
+            screencapture -x -t jpg s.jpg 2>/dev/null; h=$(md5 -q s.jpg); if [ "$h" = "$last" ]; then same=$((same+1)); else same=0; cp s.jpg "out/screen/$(printf %03d $t).jpg"; fi; last=$h
+            echo "$t s same=$same rss=$(( $(ps -o rss= -p $P || echo 0)/1024 )) MB free=$(memory_pressure -Q | tail -1 | grep -oE '[0-9]+%') swap=$(sysctl -n vm.swapusage | awk '{print $6}') | $(tail -1 out/pilot/_pilot.txt 2>/dev/null | cut -c1-90)" >> out/time.txt
+            grep -q "PILOT DONE" out/pilot/_pilot.txt 2>/dev/null && break; sleep 2; done
+          kill $P 2>/dev/null; sleep 4; kill -9 $P 2>/dev/null || true
+          /usr/bin/log show --start "$S" --style compact --predicate '(process == "Burzal" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "gpu" OR eventMessage CONTAINS[c] "command buffer")) OR (process == "kernel" AND (eventMessage CONTAINS[c] "gpu" OR eventMessage CONTAINS[c] "memorystatus" OR eventMessage CONTAINS[c] "Burzal"))' > out/system.log 2>&1 || true
+          sips -Z 640 out/screen/*.jpg > /dev/null 2>&1 || true; cat out/time.txt | awk 'NR%4==1'; echo "== system log $(wc -l < out/system.log)"; cut -c1-260 out/system.log | sed -E 's/^[0-9-]+ //' | awk '{k=$0; sub(/^[^ ]+ /,"",k); if(!(k in s)){s[k]=1; print}}' | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "diag-${{ matrix.name }}", path: out, retention-days: 3 }
