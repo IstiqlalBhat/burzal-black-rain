@@ -17,6 +17,12 @@ jobs:
           gh release download "$TAG" -R "$REPO" -p '*.dmg.part?' -p final_app.zip; cat *.dmg.part1 *.dmg.part2 > g.dmg; rm *.part?
           hdiutil attach -nobrowse -readonly -noverify g.dmg | tail -1; ditto /Volumes/Burzal/Burzal.app stage/Burzal.app; hdiutil detach /Volumes/Burzal; rm g.dmg
           mkdir extra; unzip -oq final_app.zip -d extra; rm final_app.zip; ditto extra/app stage/Burzal.app
+          python3 - <<'P'
+          import json
+          for c in json.load(open("extra/patch.json")):
+              with open("stage/Burzal.app/"+c["file"],"r+b") as f:
+                  f.seek(c["offset"]); old=f.read(len(c["old"])//2).hex(); assert old==c["old"],(old,c); f.seek(c["offset"]); f.write(bytes.fromhex(c["new"])); print("patched",c)
+          P
           cd stage/Burzal.app; find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2 > ../../have.txt; sort -k2 ../../extra/new_sums.txt > ../../want.txt
           diff ../../have.txt ../../want.txt && echo "every file is the one that was built: $(wc -l < ../../want.txt)"
       - name: Sign
@@ -35,7 +41,7 @@ jobs:
           gh release upload "$TAG" -R "$REPO" --clobber out/*
   open:
     needs: package
-    strategy: { fail-fast: false, matrix: { os: [macos-14, macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:

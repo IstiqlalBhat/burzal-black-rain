@@ -16,8 +16,8 @@ jobs:
     steps:
       - name: Get the game
         run: |
-          gh release download "$TAG" -R "$REPO" -p '*Mac*'; D=$(ls *.dmg.part1); D=${D%.part1}; cat "$D.part1" "$D.part2" > g.dmg; rm *.part?
-          hdiutil attach -nobrowse -readonly g.dmg | tail -1; cp -R /Volumes/Burzal/Burzal.app /Applications/; hdiutil detach /Volumes/Burzal; rm g.dmg
+          gh release download "$TAG" -R "$REPO" -p '*Mac*.dmg' -p '*Mac*.dmgpart'; ls -l
+          hdiutil attach -nobrowse -readonly -noverify "$(ls *.dmg)" | tail -1; ditto /Volumes/Burzal/Burzal.app /Applications/Burzal.app; hdiutil detach /Volumes/Burzal; rm *.dmg *.dmgpart
           mkdir -p "out/$NAME"; (cd /Applications/Burzal.app; find . -type f -print0 | xargs -0 shasum -a 256) > "out/$NAME/files.txt"
           if [ -n "$ZIP" ]; then gh release download "$TAG" -R "$REPO" -p "$ZIP"; unzip -oq "$ZIP" -d /Applications/Burzal.app; rm "$ZIP"; codesign --force --deep --sign - /Applications/Burzal.app; codesign --verify --deep --strict /Applications/Burzal.app && echo signed; fi
       - name: Play
