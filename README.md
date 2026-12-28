@@ -9,7 +9,6 @@
 <p align="center">
   <a href="https://github.com/IstiqlalBhat/burzal-black-rain/releases/latest"><img src="https://img.shields.io/github/v/release/IstiqlalBhat/burzal-black-rain?style=for-the-badge&label=download&color=8a1c1c" alt="Download the latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b3a35?style=for-the-badge" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-2b3a35?style=for-the-badge" alt="macOS on Apple Silicon">
   <img src="https://img.shields.io/badge/single%20player-offline-2b3a35?style=for-the-badge" alt="Single player, offline">
 </p>
 
@@ -52,41 +51,16 @@ Download **all three files into the same folder**, then open the first one.
 > [!NOTE]
 > Windows may say it *protected your PC*, because the installer is not signed. Choose **More info**, then **Run anyway**. No administrator rights are needed, and the game uninstalls like any other app.
 
-### Mac (M1 or newer)
-
-1. Download **both** files into the same folder, and wait until both are finished:
-   - [**Burzal-1.0.0-Mac-AppleSilicon.dmg**](https://github.com/IstiqlalBhat/burzal-black-rain/releases/download/v1.0.0/Burzal-1.0.0-Mac-AppleSilicon.dmg) (2.0 GB)
-   - [**Burzal-1.0.0-Mac-AppleSilicon.002.dmgpart**](https://github.com/IstiqlalBhat/burzal-black-rain/releases/download/v1.0.0/Burzal-1.0.0-Mac-AppleSilicon.002.dmgpart) (1.4 GB)
-2. Open the first one, the **.dmg**. It finds the second part by itself.
-3. Drag **Burzal** onto **Applications** and open it there.
-
-> [!NOTE]
-> If macOS says it could not verify Burzal, choose **Done**, open **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**. This is needed only once. The game is not registered with Apple, which is why the Mac asks.
-
-<details>
-<summary><b>Or let Terminal do it</b></summary>
-<br>
-
-This downloads both parts, checks them and opens the disk image:
-
-```bash
-cd ~/Downloads && F=Burzal-1.0.0-Mac-AppleSilicon
-for f in $F.dmg $F.002.dmgpart; do curl -fL -C - -O "https://github.com/IstiqlalBhat/burzal-black-rain/releases/download/v1.0.0/$f"; done
-curl -fsL "https://github.com/IstiqlalBhat/burzal-black-rain/releases/download/v1.0.0/SHA256SUMS.txt" | grep Mac | shasum -a 256 -c && open $F.dmg
-```
-
-</details>
-
 ### What you need
 
-| | Windows | Mac |
-|---|---|---|
-| **System** | Windows 10 or 11, 64-bit | macOS 11 or newer, Apple Silicon |
-| **Memory** | 16 GB | 16 GB |
-| **Graphics** | 6 GB of video memory or more | built in |
-| **Free disk space** | 10 GB while installing, 7 GB after | 14 GB while installing, 7 GB after |
+| | |
+|---|---|
+| **System** | Windows 10 or 11, 64-bit |
+| **Memory** | 16 GB |
+| **Graphics** | 6 GB of video memory or more |
+| **Free disk space** | 10 GB while installing, 7 GB after |
 
-The game picks a quality level for your computer on the first start. You can change it in **SETTINGS > GRAPHICS > QUALITY**. On a Mac, start with the level it picks: the Mac version is new and was tested by an automatic player on M1 Macs with macOS 15 and 26.
+The game picks a quality level for your computer on the first start. You can change it in **SETTINGS > GRAPHICS > QUALITY**.
 
 ## How a match works
 
@@ -133,11 +107,8 @@ The game picks a quality level for your computer on the first start. You can cha
 ## If something goes wrong
 
 - **It isn't smooth.** Lower **SETTINGS > GRAPHICS > QUALITY**. The first few minutes can stutter while the game prepares its shaders.
-- **The Windows installer asks for a disk or a file.** One of the two `.bin` files is missing, or isn't in the same folder as the `.exe`.
-- **The Mac cannot open the disk image.** Both files must be in the same folder, with their names unchanged, and completely downloaded. Safari sometimes opens the first one before the second has arrived: close the message and open it again.
-- **Something else?** [Open an issue](https://github.com/IstiqlalBhat/burzal-black-rain/issues) and say which computer you have. The game's log helps a lot:
-  - Windows: `%USERPROFILE%\AppData\LocalLow\Burzal\Burzal\Player.log`
-  - Mac: `~/Library/Logs/Burzal/Burzal/Player.log`
+- **The installer asks for a disk or a file.** One of the two `.bin` files is missing, or isn't in the same folder as the `.exe`.
+- **Something else?** [Open an issue](https://github.com/IstiqlalBhat/burzal-black-rain/issues) and say which computer you have. The game's log helps a lot: `%USERPROFILE%\AppData\LocalLow\Burzal\Burzal\Player.log`
 
 The game needs no account and plays without the internet. Unity, the engine it is made with, may send its standard hardware statistics when you start the game online.
 
