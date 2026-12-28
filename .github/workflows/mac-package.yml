@@ -1,0 +1,52 @@
+name: Mac package
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { default: mac-test }
+      version: { default: 1.0.0 }
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag }}", REPO: "${{ github.repository }}", NAME: "Burzal-${{ inputs.version }}-Mac-AppleSilicon" }
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Put the app together
+        run: |
+          set -euo pipefail; df -h / | tail -1; mkdir stage
+          gh release download "$TAG" -R "$REPO" -p '*.dmg.part?' -p final_app.zip; cat *.dmg.part1 *.dmg.part2 > g.dmg; rm *.part?
+          hdiutil attach -nobrowse -readonly -noverify g.dmg | tail -1; ditto /Volumes/Burzal/Burzal.app stage/Burzal.app; hdiutil detach /Volumes/Burzal; rm g.dmg
+          mkdir extra; unzip -oq final_app.zip -d extra; rm final_app.zip; ditto extra/app stage/Burzal.app
+          cd stage/Burzal.app; find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2 > ../../have.txt; sort -k2 ../../extra/new_sums.txt > ../../want.txt
+          diff ../../have.txt ../../want.txt && echo "every file is the one that was built: $(wc -l < ../../want.txt)"
+      - name: Sign
+        run: |
+          set -euo pipefail; cd stage; xattr -cr .; find . -type d -exec chmod 755 {} +; find . -type f -exec chmod 644 {} +
+          find Burzal.app -type f -print0 | while IFS= read -r -d '' f; do case "$(file -b "$f")" in Mach-O*) chmod 755 "$f"; echo "$f: $(lipo -archs "$f")";; esac; done
+          for p in Burzal.app/Contents/PlugIns/*.bundle/Contents/Info.plist; do b=$(basename "${p%/Contents/Info.plist}" .bundle); plutil -extract CFBundleIdentifier raw "$p" >/dev/null 2>&1 || plutil -insert CFBundleIdentifier -string "com.valvesoftware.${b//_/-}" "$p"; done
+          codesign --force --deep --sign - Burzal.app; codesign --verify --deep --strict --verbose=2 Burzal.app 2>&1 | tail -3; codesign -dv Burzal.app 2>&1 | grep -E "Identifier|Signature|Format"
+          cp -R ../extra/texts/ .; ln -s /Applications Applications; ls -la
+          (cd Burzal.app; find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2) > ../signed.txt
+      - name: Disk image
+        run: |
+          set -euo pipefail; mkdir out
+          time hdiutil create -volname Burzal -srcfolder stage -fs HFS+ -format ULFO -ov full.dmg | tail -1; ls -l full.dmg; rm -rf stage; time hdiutil verify full.dmg 2>&1 | tail -1
+          hdiutil segment -segmentSize 1900m -o "out/$NAME" full.dmg; ls -l out; rm full.dmg; cp signed.txt out/signed.txt; (cd out; shasum -a 256 $NAME* | tee sums.txt)
+          gh release upload "$TAG" -R "$REPO" --clobber out/*
+  open:
+    needs: package
+    strategy: { fail-fast: false, matrix: { os: [macos-14, macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Double-click it like a player
+        run: |
+          set -euo pipefail; sw_vers | tr '\n' ' '; D=~/Downloads/b; mkdir -p "$D"; cd "$D"; gh release download "$TAG" -R "$REPO" -p "$NAME.*" -p signed.txt -p sums.txt -p '*.dmgpart' --clobber; ls -l
+          grep dmg sums.txt | shasum -a 256 -c; rm -f *.part1 *.part2
+          for f in "$NAME".*; do xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" "$f"; done; xattr -l "$NAME".*
+          open "$NAME.dmg"; for i in $(seq 1 90); do [ -d /Volumes/Burzal/Burzal.app ] && break; sleep 2; done; echo "mounted after about $((i*2)) s"; screencapture -x "$RUNNER_TEMP/open.png" || true; ls -la /Volumes/Burzal
+          mkdir a; ditto /Volumes/Burzal/Burzal.app a/Burzal.app; cd a/Burzal.app; find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2 | diff - ../../signed.txt && echo "every file as it was packed"
+          codesign --verify --deep --strict . && echo "signature holds"; spctl -a -vv . 2>&1 | head -3 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "open-${{ matrix.os }}", path: "${{ runner.temp }}/open.png", retention-days: 3 }
