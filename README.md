@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/IstiqlalBhat/burzal-black-rain/releases/latest"><img src="https://img.shields.io/github/v/release/IstiqlalBhat/burzal-black-rain?style=for-the-badge&label=download&color=8a1c1c" alt="Download the latest release"></a>
+  <a href="https://www.youtube.com/watch?v=JYqxKHFFZW0"><img src="https://img.shields.io/badge/watch-gameplay-8a1c1c?style=for-the-badge&logo=youtube" alt="Watch the gameplay video"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b3a35?style=for-the-badge" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/single%20player-offline-2b3a35?style=for-the-badge" alt="Single player, offline">
 </p>
